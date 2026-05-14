@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iris Classifier</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: #f4f1eb;
+  color: #2c2c2c;
+  min-height: 100vh;
+}
+
+/* top bar */
+.topbar {
+  background: #fff;
+  border-bottom: 1px solid #e5e0d8;
+  padding: 0 32px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1a1a1a;
+}
+.topbar-left span {
+  background: #e8f5e9;
+  color: #2e7d32;
+  font-size: 11px;
+  font-family: 'Fira Code', monospace;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid #c8e6c9;
+}
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #4caf50;
+  display: inline-block;
+}
+.dot.red { background: #ef5350; }
+
+/* page layout */
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 36px 24px 80px;
+}
+
+.page-title {
+  font-size: 28px;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 4px;
+}
+.page-sub {
+  font-size: 14px;
+  color: #888;
+  font-family: 'Fira Code', monospace;
+  margin-bottom: 32px;
+}
+
+/* two-col layout */
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+@media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+
+/* card */
+.card {
+  background: #fff;
+  border: 1px solid #e5e0d8;
+  border-radius: 12px;
+  padding: 28px;
+}
+.card-head {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #aaa;
+  margin-bottom: 20px;
+}
+
+/* input group */
+.inp-group {
+  margin-bottom: 16px;
+}
+.inp-group label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
+  color: #555;
+  margin-bottom: 6px;
+}
+.inp-group label span {
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  color: #bbb;
+  font-weight: 400;
+}
+.inp-row {
+  display: flex;
+  align-items: center;
+  background: #faf9f7;
+  border: 1px solid #e5e0d8;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: border-color .2s, box-shadow .2s;
+}
+.inp-row:focus-within {
+  border-color: #6c8ebf;
+  box-shadow: 0 0 0 3px rgba(108,142,191,0.12);
+}
+.inp-row input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-family: 'Fira Code', monospace;
+  color: #1a1a1a;
+  -moz-appearance: textfield;
+}
+.inp-row input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.inp-row .cm {
+  padding: 0 12px;
+  font-size: 12px;
+  color: #bbb;
+  font-family: 'Fira Code', monospace;
+  border-left: 1px solid #e5e0d8;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  background: #f5f3ef;
+}
+
+/* predict button */
+.btn-predict {
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px;
+  background: #2c2c2c;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .2s, transform .1s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-predict:hover { background: #111; }
+.btn-predict:active { transform: scale(0.99); }
+.btn-predict:disabled { background: #ccc; cursor: not-allowed; }
+
+/* result box */
+.result-box {
+  display: none;
+  margin-top: 20px;
+  padding: 18px;
+  background: #f9fafb;
+  border: 1px solid #e5e0d8;
+  border-radius: 10px;
+}
+.result-box.show { display: block; }
+.result-name {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 2px;
+}
+.result-conf {
+  font-size: 12px;
+  color: #888;
+  font-family: 'Fira Code', monospace;
+  margin-bottom: 16px;
+}
+.bar-row { margin-bottom: 10px; }
+.bar-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 4px;
+}
+.bar-track {
+  height: 5px;
+  background: #eee;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width .7s ease;
+}
+
+/* error */
+.err {
+  display: none;
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #dc2626;
+}
+.err.show { display: block; }
+
+/* species info */
+.sp-item {
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid #e5e0d8;
+  margin-bottom: 10px;
+  background: #faf9f7;
+  transition: border-color .2s;
+  cursor: default;
+}
+.sp-item:hover { border-color: #c5bfb3; }
+.sp-item:last-child { margin-bottom: 0; }
+.sp-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a1a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.sp-dot { width: 8px; height: 8px; border-radius: 50%; }
+.sp-text {
+  font-size: 12px;
+  color: #888;
+  line-height: 1.6;
+}
+
+/* example buttons */
+.ex-btn {
+  width: 100%;
+  padding: 9px 12px;
+  background: #faf9f7;
+  border: 1px solid #e5e0d8;
+  border-radius: 7px;
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  color: #555;
+  cursor: pointer;
+  text-align: left;
+  margin-bottom: 8px;
+  transition: background .15s, border-color .15s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ex-btn:last-child { margin-bottom: 0; }
+.ex-btn:hover { background: #f0ede8; border-color: #c5bfb3; }
+.ex-tag {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+}
+
+/* stats section */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: #faf9f7;
+  border: 1px solid #e5e0d8;
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+}
+.stat-num {
+  font-size: 26px;
+  font-weight: 600;
+  color: #1a1a1a;
+  font-family: 'Fira Code', monospace;
+}
+.stat-lbl {
+  font-size: 11px;
+  color: #aaa;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 4px;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.chart-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: #aaa;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.chart-wrap { height: 180px; position: relative; }
+
+/* full width */
+.full { grid-column: 1 / -1; }
+
+/* spinner */
+.spin {
+  width: 14px; height: 14px;
+  border: 2px solid transparent;
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: sp .5s linear infinite;
+  display: inline-block;
+}
+@keyframes sp { to { transform: rotate(360deg); } }
+
+/* setup warning */
+.setup-warn {
+  background: #fff8f0;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 20px 24px;
+  margin-bottom: 28px;
+  font-size: 14px;
+  color: #92400e;
+}
+.setup-warn code {
+  background: #fef3c7;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: 'Fira Code', monospace;
+  font-size: 13px;
+}
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="dot {% if not model_loaded %}red{% endif %}"></span>
+    Iris ANN Classifier
+    <span>TensorFlow + Flask</span>
+  </div>
+  <div style="font-size:12px;color:#aaa;font-family:'Fira Code',monospace;">
+    {% if model_loaded %}model ready{% else %}model not loaded{% endif %}
+  </div>
+</div>
+
+<div class="page">
+
+  <div class="page-title">Iris Species Predictor</div>
+  <div class="page-sub">ANN · 3-layer · Softmax output · Trained on UCI Iris dataset</div>
+
+  {% if not model_loaded %}
+  <div class="setup-warn">
+    ⚠ Model files missing. Run <code>python train_model.py</code> first, then restart the server.
+    {% if load_error %}<br><br>Error: {{ load_error }}{% endif %}
+  </div>
+  {% endif %}
+
+  <div class="cols">
+
+    <!-- Predict card -->
+    <div class="card">
+      <div class="card-head">Enter Measurements</div>
+
+      <div class="inp-group">
+        <label>Sepal Length <span>4.0 – 8.0</span></label>
+        <div class="inp-row">
+          <input type="number" id="sl" step="0.1" min="4.0" max="8.0" placeholder="5.1" {% if not model_loaded %}disabled{% endif %}>
+          <div class="cm">cm</div>
+        </div>
+      </div>
+
+      <div class="inp-group">
+        <label>Sepal Width <span>2.0 – 5.0</span></label>
+        <div class="inp-row">
+          <input type="number" id="sw" step="0.1" min="2.0" max="5.0" placeholder="3.5" {% if not model_loaded %}disabled{% endif %}>
+          <div class="cm">cm</div>
+        </div>
+      </div>
+
+      <div class="inp-group">
+        <label>Petal Length <span>1.0 – 7.0</span></label>
+        <div class="inp-row">
+          <input type="number" id="pl" step="0.1" min="1.0" max="7.0" placeholder="1.4" {% if not model_loaded %}disabled{% endif %}>
+          <div class="cm">cm</div>
+        </div>
+      </div>
+
+      <div class="inp-group">
+        <label>Petal Width <span>0.1 – 3.0</span></label>
+        <div class="inp-row">
+          <input type="number" id="pw" step="0.1" min="0.1" max="3.0" placeholder="0.2" {% if not model_loaded %}disabled{% endif %}>
+          <div class="cm">cm</div>
+        </div>
+      </div>
+
+      <button class="btn-predict" id="predBtn" onclick="predict()" {% if not model_loaded %}disabled{% endif %}>
+        Run Prediction
+      </button>
+
+      <div class="err" id="errBox"></div>
+
+      <div class="result-box" id="resultBox">
+        <div class="result-name" id="resName"></div>
+        <div class="result-conf" id="resConf"></div>
+        <div id="resBars"></div>
+      </div>
+    </div>
+
+    <!-- Info card -->
+    <div class="card">
+      <div class="card-head">Species Reference</div>
+
+      <div class="sp-item">
+        <div class="sp-name">
+          <span class="sp-dot" style="background:#4caf50"></span>
+          Iris setosa
+        </div>
+        <div class="sp-text">Sepal 4.3–5.8 cm · Petal 1.0–1.9 cm<br>Smallest petals, easiest to classify.</div>
+      </div>
+
+      <div class="sp-item">
+        <div class="sp-name">
+          <span class="sp-dot" style="background:#2196f3"></span>
+          Iris versicolor
+        </div>
+        <div class="sp-text">Sepal 4.9–7.0 cm · Petal 3.0–5.1 cm<br>Medium size, slight overlap with virginica.</div>
+      </div>
+
+      <div class="sp-item">
+        <div class="sp-name">
+          <span class="sp-dot" style="background:#e91e63"></span>
+          Iris virginica
+        </div>
+        <div class="sp-text">Sepal 4.9–7.9 cm · Petal 4.5–6.9 cm<br>Largest petals, hardest to separate from versicolor.</div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <div class="card-head">Try an Example</div>
+        <button class="ex-btn" onclick="fill(5.1,3.5,1.4,0.2)">
+          <span class="ex-tag" style="background:#e8f5e9;color:#2e7d32;">setosa</span>
+          5.1, 3.5, 1.4, 0.2
+        </button>
+        <button class="ex-btn" onclick="fill(6.0,2.9,4.5,1.5)">
+          <span class="ex-tag" style="background:#e3f2fd;color:#1565c0;">versicolor</span>
+          6.0, 2.9, 4.5, 1.5
+        </button>
+        <button class="ex-btn" onclick="fill(6.7,3.1,5.6,2.4)">
+          <span class="ex-tag" style="background:#fce4ec;color:#880e4f;">virginica</span>
+          6.7, 3.1, 5.6, 2.4
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats card -->
+    <div class="card full" id="statsCard" style="display:none;">
+      <div class="card-head">Training Results</div>
+      <div class="stats-row" id="statsRow"></div>
+      <div class="chart-grid">
+        <div>
+          <div class="chart-title">Accuracy</div>
+          <div class="chart-wrap"><canvas id="accChart"></canvas></div>
+        </div>
+        <div>
+          <div class="chart-title">Loss</div>
+          <div class="chart-wrap"><canvas id="lossChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const COLORS = {
+  'Iris-setosa':     '#4caf50',
+  'Iris-versicolor': '#2196f3',
+  'Iris-virginica':  '#e91e63',
+};
+
+async function predict() {
+  const btn = document.getElementById('predBtn');
+  const err = document.getElementById('errBox');
+  const res = document.getElementById('resultBox');
+
+  const vals = {
+    sepal_length: document.getElementById('sl').value,
+    sepal_width:  document.getElementById('sw').value,
+    petal_length: document.getElementById('pl').value,
+    petal_width:  document.getElementById('pw').value,
+  };
+
+  for (const [k, v] of Object.entries(vals)) {
+    if (v === '') {
+      showErr('Fill in all four fields first.');
+      return;
+    }
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Running…';
+  err.classList.remove('show');
+  res.classList.remove('show');
+
+  try {
+    const r    = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(vals)
+    });
+    const data = await r.json();
+
+    if (!data.success) { showErr(data.error); return; }
+
+    document.getElementById('resName').textContent = data.species;
+    document.getElementById('resConf').textContent = `${data.confidence.toFixed(1)}% confidence`;
+
+    const barsEl = document.getElementById('resBars');
+    barsEl.innerHTML = '';
+    const sorted = Object.entries(data.all_probs).sort((a,b) => b[1]-a[1]);
+    for (const [cls, pct] of sorted) {
+      const color = COLORS[cls] || '#888';
+      barsEl.innerHTML += `
+        <div class="bar-row">
+          <div class="bar-meta"><span>${cls}</span><span>${pct.toFixed(1)}%</span></div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:0%;background:${color}" data-w="${pct}"></div>
+          </div>
+        </div>`;
+    }
+    res.classList.add('show');
+    setTimeout(() => {
+      document.querySelectorAll('.bar-fill').forEach(el => el.style.width = el.dataset.w + '%');
+    }, 40);
+
+  } catch(e) {
+    showErr('Could not reach the server. Is Flask running?');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run Prediction';
+  }
+}
+
+function showErr(msg) {
+  const el = document.getElementById('errBox');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function fill(sl, sw, pl, pw) {
+  document.getElementById('sl').value = sl;
+  document.getElementById('sw').value = sw;
+  document.getElementById('pl').value = pl;
+  document.getElementById('pw').value = pw;
+  document.getElementById('errBox').classList.remove('show');
+  document.getElementById('resultBox').classList.remove('show');
+}
+
+async function loadStats() {
+  try {
+    const r = await fetch('/stats');
+    const d = await r.json();
+    if (!d.success) return;
+
+    const h = d.history;
+    document.getElementById('statsCard').style.display = 'block';
+
+    const trainAcc = (h.accuracy[h.accuracy.length-1]*100).toFixed(1);
+    const valAcc   = (h.val_accuracy[h.val_accuracy.length-1]*100).toFixed(1);
+    const testAcc  = (h.test_accuracy*100).toFixed(1);
+
+    document.getElementById('statsRow').innerHTML = `
+      <div class="stat-card"><div class="stat-num">${trainAcc}%</div><div class="stat-lbl">Train Acc</div></div>
+      <div class="stat-card"><div class="stat-num">${valAcc}%</div><div class="stat-lbl">Val Acc</div></div>
+      <div class="stat-card"><div class="stat-num">${testAcc}%</div><div class="stat-lbl">Test Acc</div></div>
+    `;
+
+    const epochs = Array.from({length: h.accuracy.length}, (_,i) => i+1);
+    const base = {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color:'#999', font:{ family:'Fira Code', size:10 } } } },
+      scales: {
+        x: { ticks:{ color:'#bbb', font:{size:9} }, grid:{ color:'#f0ede8' } },
+        y: { ticks:{ color:'#bbb', font:{size:9} }, grid:{ color:'#f0ede8' } }
+      }
+    };
+
+    new Chart(document.getElementById('accChart'), {
+      type: 'line',
+      data: { labels: epochs, datasets: [
+        { label:'Train', data: h.accuracy.map(v=>(v*100).toFixed(2)),
+          borderColor:'#4caf50', backgroundColor:'transparent', borderWidth:2, pointRadius:0, tension:0.3 },
+        { label:'Val', data: h.val_accuracy.map(v=>(v*100).toFixed(2)),
+          borderColor:'#a5d6a7', backgroundColor:'transparent', borderWidth:1.5,
+          borderDash:[5,4], pointRadius:0, tension:0.3 }
+      ]},
+      options: base
+    });
+
+    new Chart(document.getElementById('lossChart'), {
+      type: 'line',
+      data: { labels: epochs, datasets: [
+        { label:'Train', data: h.loss.map(v=>v.toFixed(4)),
+          borderColor:'#ef5350', backgroundColor:'transparent', borderWidth:2, pointRadius:0, tension:0.3 },
+        { label:'Val', data: h.val_loss.map(v=>v.toFixed(4)),
+          borderColor:'#ef9a9a', backgroundColor:'transparent', borderWidth:1.5,
+          borderDash:[5,4], pointRadius:0, tension:0.3 }
+      ]},
+      options: base
+    });
+
+  } catch(e) { /* stats optional */ }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') predict(); });
+loadStats();
+</script>
+</body>
+</html>
